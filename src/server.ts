@@ -1,9 +1,11 @@
 import app from "./app";
-import config from "./config";
+import { initDB } from "./config/db";
+import envConfig from "./config/env";
 
 const main = () => {
-  app.listen(config.port, () => {
-    console.log(`EventHive is running on port ${config.port}`);
+  initDB();
+  app.listen(envConfig.port, () => {
+    console.log(`EventHive is running on port ${envConfig.port}`);
   });
 };
 

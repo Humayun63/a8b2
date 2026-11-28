@@ -1,0 +1,18 @@
+export enum UserRole {
+  ATTENDEE = "attendee",
+  ORGANIZER = "organizer",
+}
+
+export interface IUser {
+  id: string;
+  name: string;
+  email: string;
+  password: string;
+  role: UserRole;
+  created_at: string;
+  updated_at: string;
+}
+
+export type TSignupPayload = Pick<IUser, "name" | "email" | "password"> & {
+  role?: UserRole;
+};
