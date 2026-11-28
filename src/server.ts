@@ -1,8 +1,9 @@
 import app from "./app";
+import config from "./config";
 
 const main = () => {
-  app.listen(5000, () => {
-    console.log(`EventHive is running on port ${5000}`);
+  app.listen(config.port, () => {
+    console.log(`EventHive is running on port ${config.port}`);
   });
 };
 
