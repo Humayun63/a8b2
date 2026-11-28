@@ -6,7 +6,7 @@ import type { IUser } from "./auth.interface";
 import { authService } from "./auth.service";
 
 const createUser = asyncTry(async (req: Request, res: Response) => {
-  const result = await authService.CreateUserToDB(req.body);
+  const result = await authService.createUserToDB(req.body);
   const user = result?.rows[0] as IUser;
 
   sendResponse(res, {
@@ -17,6 +17,18 @@ const createUser = asyncTry(async (req: Request, res: Response) => {
   });
 });
 
+const loginUser = asyncTry(async (req: Request, res: Response) => {
+  const result = await authService.loginUserToDB(req.body);
+
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Login successful",
+    data: result,
+  });
+});
+
 export const authController = {
   createUser,
+  loginUser,
 };

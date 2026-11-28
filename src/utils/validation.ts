@@ -1,4 +1,8 @@
-import { UserRole, type TSignupPayload } from "../modules/auth/auth.interface";
+import {
+  UserRole,
+  type TLoginPayload,
+  type TSignupPayload,
+} from "../modules/auth/auth.interface";
 
 export const validateSignupPayload = (payload: TSignupPayload) => {
   const { name, email, password, role } = payload;
@@ -15,6 +19,20 @@ export const validateSignupPayload = (payload: TSignupPayload) => {
   }
 
   if (role && ![UserRole.ATTENDEE, UserRole.ORGANIZER].includes(role)) {
+    return false;
+  }
+
+  return true;
+};
+
+export const validateLoginPayload = (payload: TLoginPayload) => {
+  const { email, password } = payload;
+  if (
+    typeof email !== "string" ||
+    !email.trim() ||
+    typeof password !== "string" ||
+    !password.trim()
+  ) {
     return false;
   }
 

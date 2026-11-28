@@ -16,3 +16,7 @@ export interface IUser {
 export type TSignupPayload = Pick<IUser, "name" | "email" | "password"> & {
   role?: UserRole;
 };
+
+export type TLoginPayload = Pick<IUser, "email" | "password">;
+
+export type TJwtPayload = Pick<IUser, "id" | "role">;
