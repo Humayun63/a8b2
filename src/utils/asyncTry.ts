@@ -13,8 +13,6 @@ const asyncTry = (fn: TAsyncTry) => {
     try {
       await fn(req, res, next);
     } catch (error) {
-      console.error(error);
-
       const code = error instanceof AppError ? error.statusCode : 500;
       sendResponse(res, {
         statusCode: code,
