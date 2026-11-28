@@ -1,9 +1,9 @@
-import express, { type Express, type Request, type Response } from "express";
+import app from "./app";
 
-const app: Express = express();
+const main = () => {
+  app.listen(5000, () => {
+    console.log(`EventHive is running on port ${5000}`);
+  });
+};
 
-app.get("/", (req: Request, res: Response) => {
-  res.send("Hello World!");
-});
-
-app.listen(3000);
+main();
