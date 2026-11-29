@@ -50,8 +50,22 @@ const updateEventByID = asyncTry(async (req: Request, res: Response) => {
   sendResponse(res, {
     statusCode: 200,
     success: true,
-    message: "Event retrieved successfully",
+    message: "Event updated successfully",
     data: result.rows[0],
+  });
+});
+
+const deleteEventByID = asyncTry(async (req: Request, res: Response) => {
+  const result = await eventService.deleteEventFromDB(
+    req.params.id as string,
+    req.user as TJwtPayload,
+  );
+
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Event deleted successfully",
+    data: null,
   });
 });
 
@@ -60,4 +74,5 @@ export const eventController = {
   getAllEvents,
   getEventByID,
   updateEventByID,
+  deleteEventByID,
 };

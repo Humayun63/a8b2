@@ -167,9 +167,48 @@ const updateEventIntoDB = async (
   return result;
 };
 
+const deleteEventFromDB = async (id: string, user: TJwtPayload) => {
+  if (isNaN(Number(id))) {
+    throw new AppError("Invalid id", 400);
+  }
+
+  const eventQuery = await getEventByIDFromDB(id);
+
+  if (eventQuery.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
+
+  const event = eventQuery.rows[0] as IEvent;
+
+  if (event.organizer_id !== user.id) {
+    throw new AppError("Not the owner", 403);
+  }
+
+  const bookedSeats = await pool.query(
+    `
+            SELECT tickets_booked FROM bookings WHERE event_id=$1 AND status='confirmed'
+        `,
+    [id],
+  );
+
+  if (bookedSeats.rowCount !== 0) {
+    throw new AppError("Event has confirmed bookings ", 400);
+  }
+
+  const result = await pool.query(
+    `
+       DELETE FROM events WHERE id=$1
+    `,
+    [id],
+  );
+
+  return result;
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventsFromDB,
   getEventByIDFromDB,
   updateEventIntoDB,
+  deleteEventFromDB,
 };
