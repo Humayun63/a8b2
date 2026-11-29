@@ -32,7 +32,22 @@ const cancelBooking = asyncTry(async (req: Request, res: Response) => {
   });
 });
 
+const getAllBookingsByUser = asyncTry(async (req: Request, res: Response) => {
+  const result = await bookingService.getAllBookingsByUserFromDB(
+    req.user as TJwtPayload,
+  );
+  const bookings = result?.rows as IBooking[];
+
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Bookings retrieved successfully",
+    data: bookings,
+  });
+});
+
 export const bookingController = {
   createBooking,
   cancelBooking,
+  getAllBookingsByUser,
 };

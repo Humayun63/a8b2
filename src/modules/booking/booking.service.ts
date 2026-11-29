@@ -130,7 +130,34 @@ const cancleBookingIntoDB = async (id: string | number, user: TJwtPayload) => {
   return result;
 };
 
+const getAllBookingsByUserFromDB = async (user: TJwtPayload) => {
+  const result = await pool.query(
+    `
+      SELECT
+        bookings.id,
+        json_build_object(
+          'id', events.id,
+          'title', events.title,
+          'date', events.date,
+          'location', events.location
+        ) as event,
+        bookings.tickets_booked,
+        bookings.total_price,
+        bookings.status,
+        bookings.created_at
+      FROM bookings
+      INNER JOIN events ON bookings.event_id = events.id
+      WHERE bookings.attendee_id = $1
+      ORDER BY bookings.created_at DESC
+    `,
+    [user.id],
+  );
+
+  return result;
+};
+
 export const bookingService = {
   createBookingIntoDB,
   cancleBookingIntoDB,
+  getAllBookingsByUserFromDB,
 };
