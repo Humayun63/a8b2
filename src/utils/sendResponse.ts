@@ -12,7 +12,6 @@ const sendResponse = <T>(res: Response, payload: TResponse<T>) => {
     success: payload.success,
     message: payload.message,
     data: payload.data,
-    error: payload.error,
   });
 };
 

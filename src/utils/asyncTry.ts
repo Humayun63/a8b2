@@ -1,6 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
 import AppError from "./AppError";
-import sendResponse from "./sendResponse";
 
 type TAsyncTry = (
   req: Request,
@@ -14,11 +13,12 @@ const asyncTry = (fn: TAsyncTry) => {
       await fn(req, res, next);
     } catch (error) {
       const code = error instanceof AppError ? error.statusCode : 500;
-      sendResponse(res, {
-        statusCode: code,
+
+      res.status(code).json({
         success: false,
         message:
           error instanceof AppError ? error.message : "Internal Server Error",
+        errors: [error],
       });
     }
   };
