@@ -1,8 +1,9 @@
 import type { Request } from "express";
 import { pool } from "../../config/db";
 import AppError from "../../utils/AppError";
+import type { TJwtPayload } from "../auth/auth.interface";
 import type { IEvent } from "../event/event.interface";
-import type { TCreateBookingPayload } from "./booking.interface";
+import type { IBooking, TCreateBookingPayload } from "./booking.interface";
 
 const createBookingIntoDB = async (
   req: Request,
@@ -60,6 +61,76 @@ const createBookingIntoDB = async (
   return result;
 };
 
+const getBookingByIDFromDB = async (id: string | number) => {
+  if (isNaN(Number(id))) {
+    throw new AppError("Invalid id", 400);
+  }
+
+  const result = await pool.query(
+    `
+      SELECT * FROM bookings WHERE id=$1
+    `,
+    [id],
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError("Bookings not found", 404);
+  }
+
+  return result;
+};
+
+const cancleBookingIntoDB = async (id: string | number, user: TJwtPayload) => {
+  const booking = (await getBookingByIDFromDB(id)).rows[0] as IBooking;
+  if (booking.attendee_id !== user.id) {
+    throw new AppError("Booking belongs to another user", 403);
+  }
+
+  if (booking.status === "cancelled") {
+    throw new AppError("Booking already cancled", 409);
+  }
+
+  const eventQuery = await pool.query(
+    `
+      SELECT * FROM events WHERE id=$1
+    `,
+    [booking.event_id],
+  );
+
+  const event = eventQuery.rows[0] as IEvent;
+
+  if (new Date(event.date) < new Date()) {
+    throw new AppError("Event already passe", 400);
+  }
+
+  const availableSeats = event.available_seats + booking.tickets_booked;
+
+  const result = await pool.query(
+    `
+      UPDATE bookings
+        SET
+          status = 'cancelled',
+          updated_at = NOW() 
+        WHERE id=$1 RETURNING *
+    `,
+    [id],
+  );
+
+  const updateEvent = await pool.query(
+    `
+      UPDATE events 
+        SET
+          available_seats = $1,
+          updated_at = NOW() 
+        WHERE id = $2
+    `,
+    [availableSeats, event.id],
+  );
+
+  return result;
+};
+
 export const bookingService = {
   createBookingIntoDB,
+  cancleBookingIntoDB,
 };
