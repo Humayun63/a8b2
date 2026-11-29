@@ -36,6 +36,21 @@ const createEventIntoDB = async (
   return result;
 };
 
+const getEventsFromDB = async (req: Request) => {
+  console.log(req.query.search);
+
+  const result = await pool.query(
+    `
+       SELECT * FROM events 
+       WHERE title ILIKE $1 OR description ILIKE $1
+    `,
+    [`%${req.query.search ?? ""}%`],
+  );
+
+  return result;
+};
+
 export const eventService = {
   createEventIntoDB,
+  getEventsFromDB,
 };
