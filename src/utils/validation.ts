@@ -3,6 +3,7 @@ import {
   type TLoginPayload,
   type TSignupPayload,
 } from "../modules/auth/auth.interface";
+import type { TCreateEventPayload } from "../modules/event/event.interface";
 
 export const validateSignupPayload = (payload: TSignupPayload) => {
   const { name, email, password, role } = payload;
@@ -32,6 +33,33 @@ export const validateLoginPayload = (payload: TLoginPayload) => {
     !email.trim() ||
     typeof password !== "string" ||
     !password.trim()
+  ) {
+    return false;
+  }
+
+  return true;
+};
+
+export const validateEventCreatePayload = (payload: TCreateEventPayload) => {
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  if (
+    typeof title !== "string" ||
+    !title.trim() ||
+    typeof description !== "string" ||
+    !description.trim() ||
+    typeof category !== "string" ||
+    !category.trim() ||
+    typeof date !== "string" ||
+    !date.trim() ||
+    isNaN(Date.parse(date)) ||
+    typeof location !== "string" ||
+    !location.trim() ||
+    typeof total_seats !== "number" ||
+    total_seats <= 0 ||
+    typeof price !== "number" ||
+    price < 0
   ) {
     return false;
   }
