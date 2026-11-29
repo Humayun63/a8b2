@@ -8,6 +8,10 @@ const emptyBody = () => {
         throw new AppError("Validation failure", 400);
       }
 
+      if (Object.keys(req.body).length === 0) {
+        throw new AppError("Validation failure", 400);
+      }
+
       next();
     } catch (error) {
       next(error);

@@ -1,8 +1,16 @@
 import type { Request } from "express";
 import { pool } from "../../config/db";
 import AppError from "../../utils/AppError";
-import { validateEventCreatePayload } from "../../utils/validation";
-import type { TCreateEventPayload } from "./event.interface";
+import {
+  validateEventCreatePayload,
+  validateUpdateEventPayload,
+} from "../../utils/validation";
+import type { TJwtPayload } from "../auth/auth.interface";
+import type {
+  IEvent,
+  TCreateEventPayload,
+  TUpdateEventPayload,
+} from "./event.interface";
 
 const createEventIntoDB = async (
   req: Request,
@@ -48,9 +56,7 @@ const getEventsFromDB = async (req: Request) => {
   return result;
 };
 
-const getEventByIDFromDB = async (req: Request) => {
-  const id = req.params.id;
-
+const getEventByIDFromDB = async (id: string | number) => {
   if (isNaN(Number(id))) {
     throw new AppError("Invalid id", 400);
   }
@@ -78,8 +84,92 @@ const getEventByIDFromDB = async (req: Request) => {
   return result;
 };
 
+const updateEventIntoDB = async (
+  id: string,
+  payload: TUpdateEventPayload,
+  user: TJwtPayload,
+) => {
+  if (isNaN(Number(id))) {
+    throw new AppError("Invalid id", 400);
+  }
+
+  if (!validateUpdateEventPayload(payload)) {
+    throw new AppError("Validation failure", 400);
+  }
+
+  const { title, description, category, date, location, total_seats, price } =
+    payload;
+
+  const eventQuery = await getEventByIDFromDB(id);
+
+  if (eventQuery.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
+
+  const event = eventQuery.rows[0] as IEvent;
+
+  if (event.organizer_id !== user.id) {
+    throw new AppError("Not the owner", 403);
+  }
+
+  let availableSeat = event.available_seats;
+
+  if (total_seats) {
+    const bookedSeats = await pool.query(
+      `
+        SELECT tickets_booked FROM bookings WHERE event_id=$1 AND status='confirmed'
+    `,
+      [id],
+    );
+
+    if (bookedSeats.rowCount) {
+      const booked = bookedSeats.rows.reduce(
+        (crr, acc) => crr + Number(acc.tickets_booked),
+        0,
+      );
+
+      if (total_seats < booked) {
+        throw new AppError("total_seats below tickets sold", 400);
+      } else {
+        availableSeat = total_seats - booked;
+      }
+    }
+  }
+
+  const result = await pool.query(
+    `
+       UPDATE events 
+        SET 
+            title = COALESCE($1, title),
+            description = COALESCE($2, description),
+            category = COALESCE($3, category),
+            date = COALESCE($4, date),
+            location = COALESCE($5, location),
+            total_seats = COALESCE($6, total_seats),
+            price = COALESCE($7, price),
+            available_seats = $8,
+            updated_at = NOW()
+        WHERE id=$9 RETURNING *
+    `,
+    [
+      title,
+      description,
+      category,
+      date,
+      location,
+      total_seats,
+      price,
+      availableSeat,
+      id,
+    ],
+  );
+
+  return result;
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventsFromDB,
   getEventByIDFromDB,
+  updateEventIntoDB,
 };

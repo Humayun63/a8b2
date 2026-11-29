@@ -23,3 +23,5 @@ export type TCreateEventPayload = Pick<
   | "total_seats"
   | "price"
 >;
+
+export type TUpdateEventPayload = Partial<IEvent>;

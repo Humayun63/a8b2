@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import asyncTry from "../../utils/asyncTry";
 import sendResponse from "../../utils/sendResponse";
+import type { TJwtPayload } from "../auth/auth.interface";
 import type { IEvent } from "./event.interface";
 import { eventService } from "./event.service";
 
@@ -28,8 +29,23 @@ const getAllEvents = asyncTry(async (req: Request, res: Response) => {
   });
 });
 
-const getAllEventByID = asyncTry(async (req: Request, res: Response) => {
-  const result = await eventService.getEventByIDFromDB(req);
+const getEventByID = asyncTry(async (req: Request, res: Response) => {
+  const result = await eventService.getEventByIDFromDB(req.params.id as string);
+
+  sendResponse(res, {
+    statusCode: 200,
+    success: true,
+    message: "Event retrieved successfully",
+    data: result.rows[0],
+  });
+});
+
+const updateEventByID = asyncTry(async (req: Request, res: Response) => {
+  const result = await eventService.updateEventIntoDB(
+    req.params.id as string,
+    req.body,
+    req.user as TJwtPayload,
+  );
 
   sendResponse(res, {
     statusCode: 200,
@@ -42,5 +58,6 @@ const getAllEventByID = asyncTry(async (req: Request, res: Response) => {
 export const eventController = {
   createEvent,
   getAllEvents,
-  getAllEventByID,
+  getEventByID,
+  updateEventByID,
 };
