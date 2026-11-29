@@ -1,5 +1,5 @@
 export interface IEvent {
-  id: string;
+  id: number;
   title: string;
   description: string;
   category: string;
@@ -8,7 +8,7 @@ export interface IEvent {
   total_seats: number;
   available_seats: number;
   price: number;
-  organizer_id: string;
+  organizer_id: number;
   created_at: string;
   updated_at: string;
 }
