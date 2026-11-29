@@ -37,8 +37,6 @@ const createEventIntoDB = async (
 };
 
 const getEventsFromDB = async (req: Request) => {
-  console.log(req.query.search);
-
   const result = await pool.query(
     `
        SELECT * FROM events 
@@ -50,7 +48,38 @@ const getEventsFromDB = async (req: Request) => {
   return result;
 };
 
+const getEventByIDFromDB = async (req: Request) => {
+  const id = req.params.id;
+
+  if (isNaN(Number(id))) {
+    throw new AppError("Invalid id", 400);
+  }
+
+  const result = await pool.query(
+    `
+       SELECT 
+        events.*,
+        json_build_object(
+            'id', users.id,
+            'name', users.name,
+            'email', users.email
+        ) as organizer
+       FROM events 
+       INNER JOIN users ON events.organizer_id = users.id
+       WHERE events.id = $1
+    `,
+    [id],
+  );
+
+  if (result.rowCount === 0) {
+    throw new AppError("Event not found", 404);
+  }
+
+  return result;
+};
+
 export const eventService = {
   createEventIntoDB,
   getEventsFromDB,
+  getEventByIDFromDB,
 };
