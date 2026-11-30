@@ -8,8 +8,8 @@ const router = Router();
 
 router.post(
   "/",
-  emptyBody(),
   auth(UserRole.ORGANIZER),
+  emptyBody(),
   eventController.createEvent,
 );
 
@@ -18,8 +18,8 @@ router.get("/:id", eventController.getEventByID);
 
 router.patch(
   "/:id",
-  emptyBody(),
   auth(UserRole.ORGANIZER),
+  emptyBody(),
   eventController.updateEventByID,
 );
 

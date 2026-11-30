@@ -137,7 +137,7 @@ export const validateUpdateEventPayload = (payload: TUpdateEventPayload) => {
   }
 
   if (payload.total_seats) {
-    if (typeof payload.total_seats !== "number" || payload.total_seats < 0) {
+    if (typeof payload.total_seats !== "number" || payload.total_seats <= 0) {
       return false;
     }
   }

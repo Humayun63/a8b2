@@ -8,8 +8,8 @@ const router = Router();
 
 router.post(
   "/",
-  emptyBody(),
   auth(UserRole.ORGANIZER, UserRole.ATTENDEE),
+  emptyBody(),
   bookingController.createBooking,
 );
 
