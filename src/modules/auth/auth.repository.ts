@@ -1,5 +1,5 @@
 import { pool } from "../../config/db";
-import type { TSignupPayload } from "./auth.interface";
+import type { TSignupPayload, TUserID } from "./auth.interface";
 
 const getUser = async (email: string) => {
   const result = await pool.query(
@@ -8,6 +8,12 @@ const getUser = async (email: string) => {
     `,
     [email],
   );
+
+  return result;
+};
+
+const getByID = async (id: TUserID) => {
+  const result = await pool.query(`SELECT * FROM users WHERE id=$1`, [id]);
 
   return result;
 };
@@ -29,4 +35,5 @@ const createUser = async (payload: TSignupPayload) => {
 export const authRepository = {
   getUser,
   createUser,
+  getByID,
 };

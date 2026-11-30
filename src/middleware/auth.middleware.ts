@@ -1,12 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import { pool } from "../config/db";
 import envConfig from "../config/env";
 import type {
   IUser,
   TJwtPayload,
   UserRole,
 } from "../modules/auth/auth.interface";
+import { authRepository } from "../modules/auth/auth.repository";
 import AppError from "../utils/AppError";
 
 const auth = (...roles: `${UserRole}`[]) => {
@@ -21,14 +21,22 @@ const auth = (...roles: `${UserRole}`[]) => {
         ? authHeader.split(" ")[1]
         : authHeader;
 
-      const decode = jwt.verify(
-        token as string,
-        envConfig.jwt_secret,
-      ) as TJwtPayload;
+      if (!token) {
+        throw new AppError("Missing/invalid token", 401);
+      }
 
-      const result = await pool.query(`SELECT * FROM users WHERE id=$1`, [
-        decode.id,
-      ]);
+      let decode: TJwtPayload;
+
+      try {
+        decode = jwt.verify(
+          token as string,
+          envConfig.jwt_secret,
+        ) as TJwtPayload;
+      } catch (error) {
+        throw new AppError("Missing/invalid token", 401);
+      }
+
+      const result = await authRepository.getByID(decode.id);
 
       if (result.rowCount === 0) {
         throw new AppError("User not found!", 400);
