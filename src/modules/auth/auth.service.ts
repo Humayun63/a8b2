@@ -1,6 +1,5 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { pool } from "../../config/db";
 import envConfig from "../../config/env";
 import AppError from "../../utils/AppError";
 import {
@@ -12,18 +11,9 @@ import type {
   TJwtPayload,
   TLoginPayload,
   TSignupPayload,
+  UserRole,
 } from "./auth.interface";
-
-const getUserByEmailFromDB = async (email: string) => {
-  const result = await pool.query(
-    `
-      SELECT * FROM users WHERE email=$1
-    `,
-    [email],
-  );
-
-  return result;
-};
+import { authRepository } from "./auth.repository";
 
 const createUserToDB = async (payload: TSignupPayload) => {
   const { name, email, password, role } = payload;
@@ -32,23 +22,20 @@ const createUserToDB = async (payload: TSignupPayload) => {
     throw new AppError("Validation failure", 400);
   }
 
-  const existingUser = await getUserByEmailFromDB(email);
+  const existingUser = await authRepository.getUser(email);
 
   if (existingUser.rowCount === 1) {
     throw new AppError("Email already registered", 409);
   }
 
   const hashPassword = await bcrypt.hash(password, 10);
+  const result = await authRepository.createUser({
+    name: name,
+    email: email,
+    password: hashPassword,
+    role: role as UserRole,
+  });
 
-  const result = await pool.query(
-    `
-        INSERT INTO users (name, email, password, role) VALUES
-        ($1, $2, $3, COALESCE($4, 'attendee')) RETURNING *
-    `,
-    [name, email, hashPassword, role],
-  );
-
-  delete result.rows[0].password;
   return result;
 };
 
@@ -59,7 +46,7 @@ const loginUserToDB = async (payload: TLoginPayload) => {
     throw new AppError("Validation failure", 400);
   }
 
-  const result = await getUserByEmailFromDB(email);
+  const result = await authRepository.getUser(email);
 
   if (result.rowCount === 0) {
     throw new AppError("Invalid email or password", 401);
