@@ -1,9 +1,14 @@
 import type { Request } from "express";
-import { pool } from "../../config/db";
 import AppError from "../../utils/AppError";
 import type { TJwtPayload } from "../auth/auth.interface";
 import type { IEvent } from "../event/event.interface";
-import type { IBooking, TCreateBookingPayload } from "./booking.interface";
+import { eventRepository } from "../event/event.repository";
+import type {
+  IBooking,
+  TBookingID,
+  TCreateBookingPayload,
+} from "./booking.interface";
+import { bookingRepository } from "./booking.repository";
 
 const createBookingIntoDB = async (
   req: Request,
@@ -15,9 +20,7 @@ const createBookingIntoDB = async (
     throw new AppError("Validation failure", 400);
   }
 
-  const eventQuery = await pool.query(`SELECT * FROM events WHERE id=$1`, [
-    event_id,
-  ]);
+  const eventQuery = await eventRepository.get(event_id);
 
   if (eventQuery.rowCount === 0) {
     throw new AppError("Event Not Found!", 404);
@@ -40,38 +43,27 @@ const createBookingIntoDB = async (
   const totalPrice = event.price * tickets_booked;
   const remainingSeats = event.available_seats - tickets_booked;
 
-  const result = await pool.query(
-    `
-        INSERT INTO bookings(event_id, attendee_id, tickets_booked, total_price) VALUES($1, $2, $3, $4) RETURNING *
-    `,
-    [event_id, req.user.id, tickets_booked, totalPrice],
+  const result = await bookingRepository.create(
+    event_id,
+    req.user.id,
+    tickets_booked,
+    totalPrice,
   );
 
-  const eventSeatDecriment = await pool.query(
-    `
-        UPDATE events 
-        SET
-            available_seats = $1,
-            updated_at = NOW()
-        WHERE id=$2 RETURNING *
-    `,
-    [remainingSeats, event_id],
-  );
+  const eventSeatDecriment = await eventRepository.update({
+    id: event_id,
+    available_seats: remainingSeats,
+  });
 
   return result;
 };
 
-const getBookingByIDFromDB = async (id: string | number) => {
+const getBookingByIDFromDB = async (id: TBookingID) => {
   if (isNaN(Number(id))) {
     throw new AppError("Invalid id", 400);
   }
 
-  const result = await pool.query(
-    `
-      SELECT * FROM bookings WHERE id=$1
-    `,
-    [id],
-  );
+  const result = await bookingRepository.get(id);
 
   if (result.rowCount === 0) {
     throw new AppError("Bookings not found", 404);
@@ -80,7 +72,7 @@ const getBookingByIDFromDB = async (id: string | number) => {
   return result;
 };
 
-const cancleBookingIntoDB = async (id: string | number, user: TJwtPayload) => {
+const cancleBookingIntoDB = async (id: TBookingID, user: TJwtPayload) => {
   const booking = (await getBookingByIDFromDB(id)).rows[0] as IBooking;
   if (booking.attendee_id !== user.id) {
     throw new AppError("Booking belongs to another user", 403);
@@ -90,12 +82,7 @@ const cancleBookingIntoDB = async (id: string | number, user: TJwtPayload) => {
     throw new AppError("Booking already cancled", 409);
   }
 
-  const eventQuery = await pool.query(
-    `
-      SELECT * FROM events WHERE id=$1
-    `,
-    [booking.event_id],
-  );
+  const eventQuery = await eventRepository.get(booking.event_id);
 
   const event = eventQuery.rows[0] as IEvent;
 
@@ -105,53 +92,18 @@ const cancleBookingIntoDB = async (id: string | number, user: TJwtPayload) => {
 
   const availableSeats = event.available_seats + booking.tickets_booked;
 
-  const result = await pool.query(
-    `
-      UPDATE bookings
-        SET
-          status = 'cancelled',
-          updated_at = NOW() 
-        WHERE id=$1 RETURNING *
-    `,
-    [id],
-  );
+  const result = await bookingRepository.cancel(id);
 
-  const updateEvent = await pool.query(
-    `
-      UPDATE events 
-        SET
-          available_seats = $1,
-          updated_at = NOW() 
-        WHERE id = $2
-    `,
-    [availableSeats, event.id],
-  );
+  const updateEvent = await eventRepository.update({
+    id: event.id,
+    available_seats: availableSeats,
+  });
 
   return result;
 };
 
 const getAllBookingsByUserFromDB = async (user: TJwtPayload) => {
-  const result = await pool.query(
-    `
-      SELECT
-        bookings.id,
-        json_build_object(
-          'id', events.id,
-          'title', events.title,
-          'date', events.date,
-          'location', events.location
-        ) as event,
-        bookings.tickets_booked,
-        bookings.total_price,
-        bookings.status,
-        bookings.created_at
-      FROM bookings
-      INNER JOIN events ON bookings.event_id = events.id
-      WHERE bookings.attendee_id = $1
-      ORDER BY bookings.created_at DESC
-    `,
-    [user.id],
-  );
+  const result = await bookingRepository.getByUser(user.id);
 
   return result;
 };

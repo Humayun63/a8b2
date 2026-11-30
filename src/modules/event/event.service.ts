@@ -1,57 +1,36 @@
 import type { Request } from "express";
-import { pool } from "../../config/db";
 import AppError from "../../utils/AppError";
 import {
   validateEventCreatePayload,
   validateUpdateEventPayload,
 } from "../../utils/validation";
-import type { TJwtPayload } from "../auth/auth.interface";
+import type { TJwtPayload, TUserID } from "../auth/auth.interface";
+import { bookingRepository } from "../booking/booking.repository";
 import type {
   IEvent,
   TCreateEventPayload,
   TUpdateEventPayload,
 } from "./event.interface";
+import { eventRepository } from "./event.repository";
 
 const createEventIntoDB = async (
   req: Request,
   payload: TCreateEventPayload,
 ) => {
-  const { title, description, category, date, location, total_seats, price } =
-    payload;
-
   if (!validateEventCreatePayload(payload)) {
     throw new AppError("Validation failure", 400);
   }
 
-  const result = await pool.query(
-    `
-            INSERT INTO events(title, description, category, date, location, total_seats, price, available_seats, organizer_id) VALUES($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING *
-        
-        `,
-    [
-      title,
-      description,
-      category,
-      date,
-      location,
-      total_seats,
-      price,
-      total_seats,
-      req.user?.id,
-    ],
-  );
+  const result = await eventRepository.create({
+    ...payload,
+    organizer_id: req.user?.id as TUserID,
+  });
 
   return result;
 };
 
 const getEventsFromDB = async (req: Request) => {
-  const result = await pool.query(
-    `
-       SELECT * FROM events 
-       WHERE title ILIKE $1 OR description ILIKE $1
-    `,
-    [`%${req.query.search ?? ""}%`],
-  );
+  const result = await eventRepository.getAll(req.query.search as string);
 
   return result;
 };
@@ -61,21 +40,7 @@ const getEventByIDFromDB = async (id: string | number) => {
     throw new AppError("Invalid id", 400);
   }
 
-  const result = await pool.query(
-    `
-       SELECT 
-        events.*,
-        json_build_object(
-            'id', users.id,
-            'name', users.name,
-            'email', users.email
-        ) as organizer
-       FROM events 
-       INNER JOIN users ON events.organizer_id = users.id
-       WHERE events.id = $1
-    `,
-    [id],
-  );
+  const result = await eventRepository.getWithUser(id);
 
   if (result.rowCount === 0) {
     throw new AppError("Event not found", 404);
@@ -97,8 +62,7 @@ const updateEventIntoDB = async (
     throw new AppError("Validation failure", 400);
   }
 
-  const { title, description, category, date, location, total_seats, price } =
-    payload;
+  const { total_seats } = payload;
 
   const eventQuery = await getEventByIDFromDB(id);
 
@@ -115,12 +79,7 @@ const updateEventIntoDB = async (
   let availableSeat = event.available_seats;
 
   if (total_seats) {
-    const bookedSeats = await pool.query(
-      `
-        SELECT tickets_booked FROM bookings WHERE event_id=$1 AND status='confirmed'
-    `,
-      [id],
-    );
+    const bookedSeats = await bookingRepository.getBookedSeatsByEvent(id);
 
     if (bookedSeats.rowCount) {
       const booked = bookedSeats.rows.reduce(
@@ -133,36 +92,16 @@ const updateEventIntoDB = async (
       } else {
         availableSeat = total_seats - booked;
       }
+    } else {
+      availableSeat = total_seats;
     }
   }
 
-  const result = await pool.query(
-    `
-       UPDATE events 
-        SET 
-            title = COALESCE($1, title),
-            description = COALESCE($2, description),
-            category = COALESCE($3, category),
-            date = COALESCE($4, date),
-            location = COALESCE($5, location),
-            total_seats = COALESCE($6, total_seats),
-            price = COALESCE($7, price),
-            available_seats = $8,
-            updated_at = NOW()
-        WHERE id=$9 RETURNING *
-    `,
-    [
-      title,
-      description,
-      category,
-      date,
-      location,
-      total_seats,
-      price,
-      availableSeat,
-      id,
-    ],
-  );
+  const result = eventRepository.update({
+    ...payload,
+    available_seats: availableSeat,
+    id: id,
+  });
 
   return result;
 };
@@ -184,23 +123,13 @@ const deleteEventFromDB = async (id: string, user: TJwtPayload) => {
     throw new AppError("Not the owner", 403);
   }
 
-  const bookedSeats = await pool.query(
-    `
-            SELECT tickets_booked FROM bookings WHERE event_id=$1 AND status='confirmed'
-        `,
-    [id],
-  );
+  const bookedSeats = await bookingRepository.getBookedSeatsByEvent(id);
 
   if (bookedSeats.rowCount !== 0) {
     throw new AppError("Event has confirmed bookings ", 400);
   }
 
-  const result = await pool.query(
-    `
-       DELETE FROM events WHERE id=$1
-    `,
-    [id],
-  );
+  const result = await eventRepository.deleteEvent(id);
 
   return result;
 };

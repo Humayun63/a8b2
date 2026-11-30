@@ -3,8 +3,10 @@ export enum BookingStatus {
   CANCELLED = "cancelled",
 }
 
+export type TBookingID = number | string;
+
 export interface IBooking {
-  id: number;
+  id: TBookingID;
   event_id: number;
   attendee_id: number;
   tickets_booked: number;

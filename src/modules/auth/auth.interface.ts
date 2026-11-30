@@ -3,8 +3,10 @@ export enum UserRole {
   ORGANIZER = "organizer",
 }
 
+export type TUserID = number | string;
+
 export interface IUser {
-  id: number;
+  id: TUserID;
   name: string;
   email: string;
   password: string;
