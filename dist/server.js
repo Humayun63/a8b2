@@ -9,26 +9,31 @@ import express from "express";
 
 // src/utils/AppError.ts
 var AppError = class extends Error {
-  constructor(message, statusCode = 500) {
+  constructor(message, statusCode = 500, errors) {
     super(message);
     this.message = message;
     this.statusCode = statusCode;
+    this.errors = errors;
     this.name = "AppError";
     Error.captureStackTrace(this, this.constructor);
   }
   message;
   statusCode;
+  errors;
 };
 var AppError_default = AppError;
 
 // src/middleware/error.middleware.ts
 var globalErrorHandler = (err, req, res, next) => {
   const statusCode = err instanceof AppError_default ? err.statusCode : 500;
-  res.status(statusCode).json({
+  const data = {
     success: false,
-    message: err.message || "Internal Server Error",
-    errors: [err]
-  });
+    message: err.message || "Internal Server Error"
+  };
+  if (err instanceof AppError_default && err.errors) {
+    data.errors = err.errors;
+  }
+  res.status(statusCode).json(data);
 };
 var error_middleware_default = globalErrorHandler;
 
@@ -45,11 +50,13 @@ import { Router } from "express";
 var emptyBody = () => {
   return async (req, res, next) => {
     try {
-      if (!req.body) {
-        throw new AppError_default("Validation failure", 400);
-      }
-      if (Object.keys(req.body).length === 0) {
-        throw new AppError_default("Validation failure", 400);
+      if (!req.body || Object.keys(req.body).length === 0) {
+        throw new AppError_default("Validation failure", 400, [
+          {
+            field: "payload",
+            message: "payload cannot be empty"
+          }
+        ]);
       }
       next();
     } catch (error) {
@@ -66,11 +73,14 @@ var asyncTry = (fn) => {
       await fn(req, res, next);
     } catch (error) {
       const code = error instanceof AppError_default ? error.statusCode : 500;
-      res.status(code).json({
+      const data = {
         success: false,
-        message: error instanceof AppError_default ? error.message : "Internal Server Error",
-        errors: [error]
-      });
+        message: error instanceof AppError_default ? error.message : "Internal Server Error"
+      };
+      if (error instanceof AppError_default && error.errors) {
+        data.errors = error.errors;
+      }
+      res.status(code).json(data);
     }
   };
 };
@@ -119,30 +129,183 @@ var env_default = envConfig;
 // src/utils/validation.ts
 var validateSignupPayload = (payload) => {
   const { name, email, password, role } = payload;
-  if (typeof name !== "string" || !name.trim() || typeof email !== "string" || !email.trim() || typeof password !== "string" || !password.trim()) {
-    return false;
+  let errors = [];
+  if (typeof name !== "string") {
+    errors.push({
+      field: "name",
+      message: "name should be a string"
+    });
+  } else if (!name.trim()) {
+    errors.push({
+      field: "name",
+      message: "name is required"
+    });
   }
-  if (role && !["attendee" /* ATTENDEE */, "organizer" /* ORGANIZER */].includes(role)) {
-    return false;
+  if (typeof email !== "string") {
+    errors.push({
+      field: "email",
+      message: "email should be a string"
+    });
+  } else if (!email.trim()) {
+    errors.push({
+      field: "email",
+      message: "email is required"
+    });
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.push({
+      field: "email",
+      message: "email is invalid"
+    });
+  }
+  if (typeof password !== "string") {
+    errors.push({
+      field: "password",
+      message: "password should be a string"
+    });
+  } else if (!password.trim()) {
+    errors.push({
+      field: "password",
+      message: "password is required"
+    });
+  }
+  if (role !== void 0 && !["attendee" /* ATTENDEE */, "organizer" /* ORGANIZER */].includes(role)) {
+    errors.push({
+      field: "role",
+      message: "role must be either attendee or organizer"
+    });
+  }
+  if (errors.length) {
+    throw new AppError_default("Validation Error", 400, errors);
   }
   return true;
 };
 var validateLoginPayload = (payload) => {
   const { email, password } = payload;
-  if (typeof email !== "string" || !email.trim() || typeof password !== "string" || !password.trim()) {
-    return false;
+  const errors = [];
+  if (typeof email !== "string") {
+    errors.push({
+      field: "email",
+      message: "email should be a string"
+    });
+  } else if (!email.trim()) {
+    errors.push({
+      field: "email",
+      message: "email is required"
+    });
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.push({
+      field: "email",
+      message: "email is invalid"
+    });
+  }
+  if (typeof password !== "string") {
+    errors.push({
+      field: "password",
+      message: "password should be a string"
+    });
+  } else if (!password.trim()) {
+    errors.push({
+      field: "password",
+      message: "password is required"
+    });
+  }
+  if (errors.length > 0) {
+    throw new AppError_default("Validation Error", 400, errors);
   }
   return true;
 };
 var validateEventCreatePayload = (payload) => {
   const { title, description, category, date, location, total_seats, price } = payload;
-  if (typeof title !== "string" || !title.trim() || typeof description !== "string" || !description.trim() || typeof category !== "string" || !category.trim() || typeof date !== "string" || !date.trim() || isNaN(Date.parse(date)) || typeof location !== "string" || !location.trim() || typeof total_seats !== "number" || total_seats <= 0 || typeof price !== "number" || price < 0) {
-    return false;
+  const errors = [];
+  if (typeof title !== "string") {
+    errors.push({
+      field: "title",
+      message: "title should be a string"
+    });
+  } else if (!title.trim()) {
+    errors.push({
+      field: "title",
+      message: "title is required"
+    });
+  }
+  if (typeof description !== "string") {
+    errors.push({
+      field: "description",
+      message: "description should be a string"
+    });
+  } else if (!description.trim()) {
+    errors.push({
+      field: "description",
+      message: "description is required"
+    });
+  }
+  if (typeof category !== "string") {
+    errors.push({
+      field: "category",
+      message: "category should be a string"
+    });
+  } else if (!category.trim()) {
+    errors.push({
+      field: "category",
+      message: "category is required"
+    });
+  }
+  if (typeof date !== "string") {
+    errors.push({
+      field: "date",
+      message: "date should be a string"
+    });
+  } else if (!date.trim()) {
+    errors.push({
+      field: "date",
+      message: "date is required"
+    });
+  } else if (isNaN(Date.parse(date))) {
+    errors.push({
+      field: "date",
+      message: "date is invalid"
+    });
+  }
+  if (typeof location !== "string") {
+    errors.push({
+      field: "location",
+      message: "location should be a string"
+    });
+  } else if (!location.trim()) {
+    errors.push({
+      field: "location",
+      message: "location is required"
+    });
+  }
+  if (typeof total_seats !== "number") {
+    errors.push({
+      field: "total_seats",
+      message: "total_seats should be a number"
+    });
+  } else if (total_seats <= 0) {
+    errors.push({
+      field: "total_seats",
+      message: "total_seats must be greater than 0"
+    });
+  }
+  if (typeof price !== "number") {
+    errors.push({
+      field: "price",
+      message: "price should be a number"
+    });
+  } else if (price < 0) {
+    errors.push({
+      field: "price",
+      message: "price cannot be negative"
+    });
+  }
+  if (errors.length > 0) {
+    throw new AppError_default("Validation Error", 400, errors);
   }
   return true;
 };
 var validateUpdateEventPayload = (payload) => {
-  const validFileds = [
+  const validFields = [
     "title",
     "description",
     "category",
@@ -151,54 +314,120 @@ var validateUpdateEventPayload = (payload) => {
     "total_seats",
     "price"
   ];
+  const errors = [];
   const keys = Object.keys(payload);
   if (keys.length === 0) {
-    return false;
+    errors.push({
+      field: "payload",
+      message: "at least one field is required"
+    });
   }
-  let flag = true;
-  for (let key of keys) {
-    if (!validFileds.includes(key)) {
-      flag = false;
-      break;
+  for (const key of keys) {
+    if (!validFields.includes(key)) {
+      errors.push({
+        field: key,
+        message: "invalid field"
+      });
     }
   }
-  if (!flag) {
-    return false;
-  }
-  if (payload.title) {
-    if (typeof payload.title !== "string" || !payload.title.trim()) {
-      return false;
+  if (payload.title !== void 0) {
+    if (typeof payload.title !== "string") {
+      errors.push({
+        field: "title",
+        message: "title should be a string"
+      });
+    } else if (!payload.title.trim()) {
+      errors.push({
+        field: "title",
+        message: "title is required"
+      });
     }
   }
-  if (payload.description) {
-    if (typeof payload.description !== "string" || !payload.description.trim()) {
-      return false;
+  if (payload.description !== void 0) {
+    if (typeof payload.description !== "string") {
+      errors.push({
+        field: "description",
+        message: "description should be a string"
+      });
+    } else if (!payload.description.trim()) {
+      errors.push({
+        field: "description",
+        message: "description is required"
+      });
     }
   }
-  if (payload.category) {
-    if (typeof payload.category !== "string" || !payload.category.trim()) {
-      return false;
+  if (payload.category !== void 0) {
+    if (typeof payload.category !== "string") {
+      errors.push({
+        field: "category",
+        message: "category should be a string"
+      });
+    } else if (!payload.category.trim()) {
+      errors.push({
+        field: "category",
+        message: "category is required"
+      });
     }
   }
-  if (payload.date) {
-    if (typeof payload.date !== "string" || !payload.date.trim() || isNaN(Date.parse(payload.date))) {
-      return false;
+  if (payload.date !== void 0) {
+    if (typeof payload.date !== "string") {
+      errors.push({
+        field: "date",
+        message: "date should be a string"
+      });
+    } else if (!payload.date.trim()) {
+      errors.push({
+        field: "date",
+        message: "date is required"
+      });
+    } else if (isNaN(Date.parse(payload.date))) {
+      errors.push({
+        field: "date",
+        message: "date is invalid"
+      });
     }
   }
-  if (payload.location) {
-    if (typeof payload.location !== "string" || !payload.location.trim()) {
-      return false;
+  if (payload.location !== void 0) {
+    if (typeof payload.location !== "string") {
+      errors.push({
+        field: "location",
+        message: "location should be a string"
+      });
+    } else if (!payload.location.trim()) {
+      errors.push({
+        field: "location",
+        message: "location is required"
+      });
     }
   }
-  if (payload.total_seats) {
-    if (typeof payload.total_seats !== "number" || payload.total_seats <= 0) {
-      return false;
+  if (payload.total_seats !== void 0) {
+    if (typeof payload.total_seats !== "number") {
+      errors.push({
+        field: "total_seats",
+        message: "total_seats should be a number"
+      });
+    } else if (payload.total_seats <= 0) {
+      errors.push({
+        field: "total_seats",
+        message: "total_seats must be greater than 0"
+      });
     }
   }
-  if (payload.price) {
-    if (typeof payload.price !== "number" || payload.price < 0) {
-      return false;
+  if (payload.price !== void 0) {
+    if (typeof payload.price !== "number") {
+      errors.push({
+        field: "price",
+        message: "price should be a number"
+      });
+    } else if (payload.price < 0) {
+      errors.push({
+        field: "price",
+        message: "price cannot be negative"
+      });
     }
+  }
+  if (errors.length > 0) {
+    throw new AppError_default("Validation Error", 400, errors);
   }
   return true;
 };
@@ -291,7 +520,6 @@ var authRepository = {
 var createUserToDB = async (payload) => {
   const { name, email, password, role } = payload;
   if (!validateSignupPayload(payload)) {
-    throw new AppError_default("Validation failure", 400);
   }
   const existingUser = await authRepository.getUser(email);
   if (existingUser.rowCount === 1) {
@@ -931,7 +1159,7 @@ var eventRoute = router3;
 // src/app.ts
 var app = express();
 var corsOptins = {
-  oriign: ["http://localhost:5000"],
+  oriign: ["https://a8b2.vercel.app"],
   optionsSuccessStatus: 200
 };
 app.use(express.json());
