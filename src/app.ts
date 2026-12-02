@@ -10,7 +10,7 @@ import { eventRoute } from "./modules/event/event.route";
 const app: Application = express();
 
 const corsOptins = {
-  oriign: ["http://localhost:5000"],
+  oriign: ["https://a8b2.vercel.app"],
   optionsSuccessStatus: 200,
 };
 

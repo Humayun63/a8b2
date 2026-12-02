@@ -1,5 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
-import AppError from "../utils/AppError";
+import AppError, { type TError } from "../utils/AppError";
+
+export type TErrorResponse = {
+  success: boolean;
+  message: string;
+  errors?: TError[];
+};
 
 const globalErrorHandler = (
   err: Error,
@@ -9,11 +15,16 @@ const globalErrorHandler = (
 ) => {
   const statusCode = err instanceof AppError ? err.statusCode : 500;
 
-  res.status(statusCode).json({
+  const data: TErrorResponse = {
     success: false,
     message: err.message || "Internal Server Error",
-    errors: [err],
-  });
+  };
+
+  if (err instanceof AppError && err.errors) {
+    data.errors = err.errors;
+  }
+
+  res.status(statusCode).json(data);
 };
 
 export default globalErrorHandler;

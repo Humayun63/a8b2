@@ -19,7 +19,7 @@ const createUserToDB = async (payload: TSignupPayload) => {
   const { name, email, password, role } = payload;
 
   if (!validateSignupPayload(payload)) {
-    throw new AppError("Validation failure", 400);
+    // throw new AppError("Validation failure", 400);
   }
 
   const existingUser = await authRepository.getUser(email);

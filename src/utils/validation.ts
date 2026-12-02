@@ -7,23 +7,66 @@ import type {
   TCreateEventPayload,
   TUpdateEventPayload,
 } from "../modules/event/event.interface";
+import AppError, { type TError } from "./AppError";
 
 export const validateSignupPayload = (payload: TSignupPayload) => {
   const { name, email, password, role } = payload;
 
-  if (
-    typeof name !== "string" ||
-    !name.trim() ||
-    typeof email !== "string" ||
-    !email.trim() ||
-    typeof password !== "string" ||
-    !password.trim()
-  ) {
-    return false;
+  let errors: TError[] = [];
+
+  if (typeof name !== "string") {
+    errors.push({
+      field: "name",
+      message: "name should be a string",
+    });
+  } else if (!name.trim()) {
+    errors.push({
+      field: "name",
+      message: "name is required",
+    });
   }
 
-  if (role && ![UserRole.ATTENDEE, UserRole.ORGANIZER].includes(role)) {
-    return false;
+  if (typeof email !== "string") {
+    errors.push({
+      field: "email",
+      message: "email should be a string",
+    });
+  } else if (!email.trim()) {
+    errors.push({
+      field: "email",
+      message: "email is required",
+    });
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.push({
+      field: "email",
+      message: "email is invalid",
+    });
+  }
+
+  if (typeof password !== "string") {
+    errors.push({
+      field: "password",
+      message: "password should be a string",
+    });
+  } else if (!password.trim()) {
+    errors.push({
+      field: "password",
+      message: "password is required",
+    });
+  }
+
+  if (
+    role !== undefined &&
+    ![UserRole.ATTENDEE, UserRole.ORGANIZER].includes(role)
+  ) {
+    errors.push({
+      field: "role",
+      message: "role must be either attendee or organizer",
+    });
+  }
+
+  if (errors.length) {
+    throw new AppError("Validation Error", 400, errors);
   }
 
   return true;
@@ -31,13 +74,40 @@ export const validateSignupPayload = (payload: TSignupPayload) => {
 
 export const validateLoginPayload = (payload: TLoginPayload) => {
   const { email, password } = payload;
-  if (
-    typeof email !== "string" ||
-    !email.trim() ||
-    typeof password !== "string" ||
-    !password.trim()
-  ) {
-    return false;
+
+  const errors: TError[] = [];
+
+  if (typeof email !== "string") {
+    errors.push({
+      field: "email",
+      message: "email should be a string",
+    });
+  } else if (!email.trim()) {
+    errors.push({
+      field: "email",
+      message: "email is required",
+    });
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.push({
+      field: "email",
+      message: "email is invalid",
+    });
+  }
+
+  if (typeof password !== "string") {
+    errors.push({
+      field: "password",
+      message: "password should be a string",
+    });
+  } else if (!password.trim()) {
+    errors.push({
+      field: "password",
+      message: "password is required",
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new AppError("Validation Error", 400, errors);
   }
 
   return true;
@@ -47,31 +117,106 @@ export const validateEventCreatePayload = (payload: TCreateEventPayload) => {
   const { title, description, category, date, location, total_seats, price } =
     payload;
 
-  if (
-    typeof title !== "string" ||
-    !title.trim() ||
-    typeof description !== "string" ||
-    !description.trim() ||
-    typeof category !== "string" ||
-    !category.trim() ||
-    typeof date !== "string" ||
-    !date.trim() ||
-    isNaN(Date.parse(date)) ||
-    typeof location !== "string" ||
-    !location.trim() ||
-    typeof total_seats !== "number" ||
-    total_seats <= 0 ||
-    typeof price !== "number" ||
-    price < 0
-  ) {
-    return false;
+  const errors: TError[] = [];
+
+  if (typeof title !== "string") {
+    errors.push({
+      field: "title",
+      message: "title should be a string",
+    });
+  } else if (!title.trim()) {
+    errors.push({
+      field: "title",
+      message: "title is required",
+    });
+  }
+
+  if (typeof description !== "string") {
+    errors.push({
+      field: "description",
+      message: "description should be a string",
+    });
+  } else if (!description.trim()) {
+    errors.push({
+      field: "description",
+      message: "description is required",
+    });
+  }
+
+  if (typeof category !== "string") {
+    errors.push({
+      field: "category",
+      message: "category should be a string",
+    });
+  } else if (!category.trim()) {
+    errors.push({
+      field: "category",
+      message: "category is required",
+    });
+  }
+
+  if (typeof date !== "string") {
+    errors.push({
+      field: "date",
+      message: "date should be a string",
+    });
+  } else if (!date.trim()) {
+    errors.push({
+      field: "date",
+      message: "date is required",
+    });
+  } else if (isNaN(Date.parse(date))) {
+    errors.push({
+      field: "date",
+      message: "date is invalid",
+    });
+  }
+
+  if (typeof location !== "string") {
+    errors.push({
+      field: "location",
+      message: "location should be a string",
+    });
+  } else if (!location.trim()) {
+    errors.push({
+      field: "location",
+      message: "location is required",
+    });
+  }
+
+  if (typeof total_seats !== "number") {
+    errors.push({
+      field: "total_seats",
+      message: "total_seats should be a number",
+    });
+  } else if (total_seats <= 0) {
+    errors.push({
+      field: "total_seats",
+      message: "total_seats must be greater than 0",
+    });
+  }
+
+  if (typeof price !== "number") {
+    errors.push({
+      field: "price",
+      message: "price should be a number",
+    });
+  } else if (price < 0) {
+    errors.push({
+      field: "price",
+      message: "price cannot be negative",
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new AppError("Validation Error", 400, errors);
   }
 
   return true;
 };
 
 export const validateUpdateEventPayload = (payload: TUpdateEventPayload) => {
-  const validFileds = [
+  const validFields = [
     "title",
     "description",
     "category",
@@ -80,72 +225,131 @@ export const validateUpdateEventPayload = (payload: TUpdateEventPayload) => {
     "total_seats",
     "price",
   ];
+
+  const errors: TError[] = [];
   const keys = Object.keys(payload);
 
   if (keys.length === 0) {
-    return false;
+    errors.push({
+      field: "payload",
+      message: "at least one field is required",
+    });
   }
 
-  let flag = true;
-
-  for (let key of keys) {
-    if (!validFileds.includes(key)) {
-      flag = false;
-      break;
+  for (const key of keys) {
+    if (!validFields.includes(key)) {
+      errors.push({
+        field: key,
+        message: "invalid field",
+      });
     }
   }
 
-  if (!flag) {
-    return false;
-  }
-
-  if (payload.title) {
-    if (typeof payload.title !== "string" || !payload.title.trim()) {
-      return false;
+  if (payload.title !== undefined) {
+    if (typeof payload.title !== "string") {
+      errors.push({
+        field: "title",
+        message: "title should be a string",
+      });
+    } else if (!payload.title.trim()) {
+      errors.push({
+        field: "title",
+        message: "title is required",
+      });
     }
   }
 
-  if (payload.description) {
-    if (
-      typeof payload.description !== "string" ||
-      !payload.description.trim()
-    ) {
-      return false;
+  if (payload.description !== undefined) {
+    if (typeof payload.description !== "string") {
+      errors.push({
+        field: "description",
+        message: "description should be a string",
+      });
+    } else if (!payload.description.trim()) {
+      errors.push({
+        field: "description",
+        message: "description is required",
+      });
     }
   }
 
-  if (payload.category) {
-    if (typeof payload.category !== "string" || !payload.category.trim()) {
-      return false;
+  if (payload.category !== undefined) {
+    if (typeof payload.category !== "string") {
+      errors.push({
+        field: "category",
+        message: "category should be a string",
+      });
+    } else if (!payload.category.trim()) {
+      errors.push({
+        field: "category",
+        message: "category is required",
+      });
     }
   }
 
-  if (payload.date) {
-    if (
-      typeof payload.date !== "string" ||
-      !payload.date.trim() ||
-      isNaN(Date.parse(payload.date))
-    ) {
-      return false;
+  if (payload.date !== undefined) {
+    if (typeof payload.date !== "string") {
+      errors.push({
+        field: "date",
+        message: "date should be a string",
+      });
+    } else if (!payload.date.trim()) {
+      errors.push({
+        field: "date",
+        message: "date is required",
+      });
+    } else if (isNaN(Date.parse(payload.date))) {
+      errors.push({
+        field: "date",
+        message: "date is invalid",
+      });
     }
   }
 
-  if (payload.location) {
-    if (typeof payload.location !== "string" || !payload.location.trim()) {
-      return false;
+  if (payload.location !== undefined) {
+    if (typeof payload.location !== "string") {
+      errors.push({
+        field: "location",
+        message: "location should be a string",
+      });
+    } else if (!payload.location.trim()) {
+      errors.push({
+        field: "location",
+        message: "location is required",
+      });
     }
   }
 
-  if (payload.total_seats) {
-    if (typeof payload.total_seats !== "number" || payload.total_seats <= 0) {
-      return false;
+  if (payload.total_seats !== undefined) {
+    if (typeof payload.total_seats !== "number") {
+      errors.push({
+        field: "total_seats",
+        message: "total_seats should be a number",
+      });
+    } else if (payload.total_seats <= 0) {
+      errors.push({
+        field: "total_seats",
+        message: "total_seats must be greater than 0",
+      });
     }
   }
 
-  if (payload.price) {
-    if (typeof payload.price !== "number" || payload.price < 0) {
-      return false;
+  if (payload.price !== undefined) {
+    if (typeof payload.price !== "number") {
+      errors.push({
+        field: "price",
+        message: "price should be a number",
+      });
+    } else if (payload.price < 0) {
+      errors.push({
+        field: "price",
+        message: "price cannot be negative",
+      });
     }
+  }
+
+  if (errors.length > 0) {
+    throw new AppError("Validation Error", 400, errors);
   }
 
   return true;
