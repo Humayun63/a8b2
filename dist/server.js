@@ -431,6 +431,31 @@ var validateUpdateEventPayload = (payload) => {
   }
   return true;
 };
+var validateBookingCreatePayload = (payload) => {
+  const { event_id, tickets_booked } = payload;
+  const errors = [];
+  if (typeof tickets_booked !== "number") {
+    errors.push({
+      field: "tickets_booked",
+      message: "tickets_booked should be a number"
+    });
+  } else if (tickets_booked <= 0) {
+    errors.push({
+      field: "tickets_booked",
+      message: "tickets_booked must be greater than 0"
+    });
+  }
+  if (isNaN(Number(event_id))) {
+    errors.push({
+      field: "event_id",
+      message: "event_id should be a number"
+    });
+  }
+  if (errors.length > 0) {
+    throw new AppError_default("Validation Error", 400, errors);
+  }
+  return true;
+};
 
 // src/config/db.ts
 import { Pool } from "pg";
@@ -841,7 +866,7 @@ var bookingRepository = {
 // src/modules/booking/booking.service.ts
 var createBookingIntoDB = async (req, payload) => {
   const { event_id, tickets_booked } = payload;
-  if (!event_id || !tickets_booked || !req?.user?.id) {
+  if (validateBookingCreatePayload(payload) || !req?.user?.id) {
     throw new AppError_default("Validation failure", 400);
   }
   const eventQuery = await eventRepository.get(event_id);
