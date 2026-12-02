@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import AppError from "../../utils/AppError";
+import { validateBookingCreatePayload } from "../../utils/validation";
 import type { TJwtPayload } from "../auth/auth.interface";
 import type { IEvent } from "../event/event.interface";
 import { eventRepository } from "../event/event.repository";
@@ -16,7 +17,7 @@ const createBookingIntoDB = async (
 ) => {
   const { event_id, tickets_booked } = payload;
 
-  if (!event_id || !tickets_booked || !req?.user?.id) {
+  if (validateBookingCreatePayload(payload) || !req?.user?.id) {
     throw new AppError("Validation failure", 400);
   }
 

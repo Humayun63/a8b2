@@ -3,6 +3,7 @@ import {
   type TLoginPayload,
   type TSignupPayload,
 } from "../modules/auth/auth.interface";
+import type { TCreateBookingPayload } from "../modules/booking/booking.interface";
 import type {
   TCreateEventPayload,
   TUpdateEventPayload,
@@ -355,7 +356,9 @@ export const validateUpdateEventPayload = (payload: TUpdateEventPayload) => {
   return true;
 };
 
-export const validateBookingCreatePayload = (payload: TCreateEventPayload) => {
+export const validateBookingCreatePayload = (
+  payload: TCreateBookingPayload,
+) => {
   const { event_id, tickets_booked } = payload;
 
   const errors: TError[] = [];
