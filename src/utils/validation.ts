@@ -354,3 +354,34 @@ export const validateUpdateEventPayload = (payload: TUpdateEventPayload) => {
 
   return true;
 };
+
+export const validateBookingCreatePayload = (payload: TCreateEventPayload) => {
+  const { event_id, tickets_booked } = payload;
+
+  const errors: TError[] = [];
+
+  if (typeof tickets_booked !== "number") {
+    errors.push({
+      field: "tickets_booked",
+      message: "tickets_booked should be a number",
+    });
+  } else if (tickets_booked <= 0) {
+    errors.push({
+      field: "tickets_booked",
+      message: "tickets_booked must be greater than 0",
+    });
+  }
+
+  if (isNaN(Number(event_id))) {
+    errors.push({
+      field: "event_id",
+      message: "event_id should be a number",
+    });
+  }
+
+  if (errors.length > 0) {
+    throw new AppError("Validation Error", 400, errors);
+  }
+
+  return true;
+};
