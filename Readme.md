@@ -9,6 +9,8 @@ Here used Express 5, TypeScript and PostgreSQL as Database, JWT for authenticati
 - Live API:https://a8b2.vercel.app
 - GitHub repo: https://github.com/Humayun63/a8b2
 - Interview video:
+  - [SQL Injection](https://www.youtube.com/watch?v=0kzf4OvSKn0)
+  - [JWT Token](https://www.youtube.com/watch?v=jdpzToIJNfw)
 
 ## Tech used
 
